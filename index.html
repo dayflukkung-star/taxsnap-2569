@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaxSnap 2569 — บันทึกรายรับ-รายจ่าย สแกนสลิป & คำนวณภาษี (เก็บข้อมูลในเครื่อง 100%)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%230f766e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 14h28a3 3 0 0 1 3 3v33l-5-3.5L39 50l-7-4-7 4-5-3.5L15 50V17a3 3 0 0 1 3-3z' fill='%23ffffff' fill-opacity='0.96'/%3E%3Ctext x='32' y='37' text-anchor='middle' font-family='sans-serif' font-size='22' font-weight='800' fill='%23059669'%3E%E0%B8%BF%3C/text%3E%3Ccircle cx='50' cy='14' r='6' fill='%23fbbf24' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="shortcut icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%230f766e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 14h28a3 3 0 0 1 3 3v33l-5-3.5L39 50l-7-4-7 4-5-3.5L15 50V17a3 3 0 0 1 3-3z' fill='%23ffffff' fill-opacity='0.96'/%3E%3Ctext x='32' y='37' text-anchor='middle' font-family='sans-serif' font-size='22' font-weight='800' fill='%23059669'%3E%E0%B8%BF%3C/text%3E%3Ccircle cx='50' cy='14' r='6' fill='%23fbbf24' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%230f766e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 14h28a3 3 0 0 1 3 3v33l-5-3.5L39 50l-7-4-7 4-5-3.5L15 50V17a3 3 0 0 1 3-3z' fill='%23ffffff' fill-opacity='0.96'/%3E%3Ctext x='32' y='37' text-anchor='middle' font-family='sans-serif' font-size='22' font-weight='800' fill='%23059669'%3E%E0%B8%BF%3C/text%3E%3Ccircle cx='50' cy='14' r='6' fill='%23fbbf24' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-btn.active {
+      background-color: #059669;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+    }
+    .dropzone-active {
+      border-color: #059669 !important;
+      background-color: #ecfdf5 !important;
+    }
+    .highlight-autofill {
+      animation: pulseHighlight 1.6s ease-out;
+    }
+    @keyframes pulseHighlight {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); background-color: #d1fae5; }
+      100% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); background-color: #ffffff; }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl shadow-sm shrink-0 overflow-hidden" title="TaxSnap 2569">
+          <svg viewBox="0 0 64 64" class="w-10 h-10" aria-hidden="true">
+            <defs>
+              <linearGradient id="taxsnapLogoGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#10b981" />
+                <stop offset="100%" stop-color="#0f766e" />
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="16" fill="url(#taxsnapLogoGrad)" />
+            <path d="M18 14h28a3 3 0 0 1 3 3v33l-5-3.5L39 50l-7-4-7 4-5-3.5L15 50V17a3 3 0 0 1 3-3z" fill="#ffffff" fill-opacity="0.96" />
+            <text x="32" y="37" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="800" fill="#059669">฿</text>
+            <circle cx="50" cy="14" r="6" fill="#fbbf24" stroke="#ffffff" stroke-width="2" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">TaxSnap 2569</h1>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <i data-lucide="shield-check" class="w-3 h-3"></i>
+              เก็บข้อมูลในเครื่อง 100%
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">บันทึกรายรับ-รายจ่าย สแกนสลิปอัตโนมัติ คำนวณภาษี &amp; ส่งออก Excel</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-export-excel" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>ส่งออก Excel</span>
+        </button>
+        <button id="btn-open-backup" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          <i data-lucide="hard-drive-download" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">สำรอง/นำเข้า</span>
+        </button>
+        <button id="btn-open-settings" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+          <span class="hidden sm:inline">ตั้งค่า AI</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3">
+      <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" aria-label="Main Tabs">
+        <button type="button" data-tab="dashboard" class="tab-btn active shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="scan-line" class="w-4 h-4"></i>
+          <span>สแกนสลิป &amp; ภาพรวม</span>
+        </button>
+        <button type="button" data-tab="ledger" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="list-ordered" class="w-4 h-4"></i>
+          <span>รายการทั้งหมด</span>
+          <span id="badge-tx-count" class="ml-0.5 px-1.5 py-0.2 rounded-full text-[11px] bg-slate-200 text-slate-700">0</span>
+        </button>
+        <button type="button" data-tab="tax" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+          <span>คำนวณภาษี 2569</span>
+        </button>
+        <button type="button" data-tab="guide" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="help-circle" class="w-4 h-4"></i>
+          <span>คู่มือ &amp; การลบข้อมูล</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Sample Data Notice Banner -->
+  <div id="sample-banner" class="hidden bg-amber-50 border-b border-amber-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-900">
+      <div class="flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0"></i>
+        <span>กำลังแสดง <strong>ข้อมูลตัวอย่าง 4 รายการ</strong> เพื่อให้ลองดูกราฟและภาษีได้ทันที — เมื่อพร้อมใช้งานจริงสามารถกดล้างเพื่อเริ่มบันทึกใหม่ได้เลยค่ะ</span>
+      </div>
+      <button id="btn-clear-sample" type="button" class="px-3 py-1 rounded-md text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition shrink-0">
+        ล้างข้อมูลตัวอย่างเพื่อเริ่มใช้จริง
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- TAB 1: DASHBOARD & SLIP SCAN -->
+    <section id="tab-dashboard" class="space-y-6">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">รายรับรวมทั้งหมด</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-income" class="mt-2 text-2xl font-bold text-slate-900">฿0</p>
+          <p id="kpi-income-sub" class="text-xs text-slate-500 mt-1">0 รายการรับ</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">รายจ่ายรวมทั้งหมด</span>
+            <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="trending-down" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-expense" class="mt-2 text-2xl font-bold text-slate-900">฿0</p>
+          <p id="kpi-expense-sub" class="text-xs text-slate-500 mt-1">รวมลดหย่อน ฿0</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">คงเหลือสุทธิ (Cashflow)</span>
+            <span class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-net" class="mt-2 text-2xl font-bold text-slate-900">฿0</p>
+          <p id="kpi-wht-sub" class="text-xs text-slate-500 mt-1">ภาษีถูกหัก ณ ที่จ่าย ฿0</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-4 text-white shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-emerald-100">ประมาณการภาษีปี 2569</span>
+            <span class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center"><i data-lucide="landmark" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-tax" class="mt-2 text-2xl font-bold">฿0</p>
+          <p id="kpi-tax-sub" class="text-xs text-emerald-100 mt-1">ฐานภาษีสูงสุด 0%</p>
+        </div>
+      </div>
+
+      <!-- Slip Scanner + Form Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Slip / Receipt Uploader -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="scan-line" class="w-5 h-5 text-emerald-600"></i>
+                อัปโหลดสลิป / ใบเสร็จ
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">อ่านข้อมูลลงฟอร์มอัตโนมัติ ไม่เก็บรูปขึ้นเซิร์ฟเวอร์</p>
+            </div>
+            <span id="ocr-mode-pill" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 shrink-0">
+              Offline OCR
+            </span>
+          </div>
+
+          <!-- Mode Switcher -->
+          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl text-xs font-medium">
+            <button id="mode-offline-btn" type="button" class="py-2 px-2.5 rounded-lg bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1.5">
+              <i data-lucide="cpu" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <span>Offline ในเครื่อง</span>
+            </button>
+            <button id="mode-gemini-btn" type="button" class="py-2 px-2.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+              <span>Gemini AI (แม่นสูง)</span>
+            </button>
+          </div>
+
+          <!-- Dropzone -->
+          <div id="slip-dropzone" class="relative border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl p-5 text-center cursor-pointer transition bg-slate-50/70">
+            <input id="slip-file-input" type="file" accept="image/*" class="hidden" />
+            <div id="dropzone-placeholder" class="space-y-2 py-3">
+              <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
+                <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-semibold text-slate-800">คลิกเลือกรูปสลิป หรือลากไฟล์มาวางที่นี่</p>
+              <p class="text-xs text-slate-500">รองรับ JPG, PNG, WebP (สลิปโอนเงิน, ใบเสร็จประกัน, ใบกำกับภาษี)</p>
+            </div>
+
+            <!-- Image Preview -->
+            <div id="slip-preview-wrap" class="hidden space-y-3">
+              <img id="slip-preview-img" src="" alt="ตัวอย่างสลิป" class="max-h-52 mx-auto rounded-xl border border-slate-200 object-contain bg-white shadow-sm max-w-full h-auto" />
+              <div class="flex items-center justify-center gap-2">
+                <button id="btn-rescan-slip" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition inline-flex items-center gap-1">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> อ่านข้อมูลใหม่
+                </button>
+                <button id="btn-clear-slip" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-200 hover:bg-slate-300 text-slate-700 transition">
+                  เปลี่ยนรูป
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- OCR Progress Bar -->
+          <div id="ocr-progress-wrap" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-medium text-emerald-800">
+              <span id="ocr-status-text">กำลังอ่านข้อความจากสลิป...</span>
+              <span id="ocr-percent-text">0%</span>
+            </div>
+            <div class="w-full h-2 bg-emerald-200 rounded-full overflow-hidden">
+              <div id="ocr-progress-bar" class="h-full bg-emerald-600 transition-all duration-200" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Extracted Raw Text Preview -->
+          <div id="ocr-raw-wrap" class="hidden">
+            <details class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
+              <summary class="font-medium text-slate-700 cursor-pointer select-none">ดูข้อความดิบที่อ่านได้จากสลิป</summary>
+              <pre id="ocr-raw-text" class="mt-2 whitespace-pre-wrap text-[11px] text-slate-600 max-h-28 overflow-y-auto font-mono"></pre>
+            </details>
+          </div>
+
+          <!-- One-Click Demo Slips -->
+          <div class="pt-2 border-t border-slate-100">
+            <p class="text-xs font-semibold text-slate-600 mb-2">ยังไม่มีรูปสลิป? ลองกดทดสอบด้วยสลิปตัวอย่าง:</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button type="button" data-demo-slip="freelance" class="demo-slip-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 transition">
+                <span class="block text-[11px] font-bold text-emerald-700">สลิปค่าจ้างรับเงิน</span>
+                <span class="block text-[11px] text-slate-500">฿15,000 (หัก 3%)</span>
+              </button>
+              <button type="button" data-demo-slip="insurance" class="demo-slip-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 transition">
+                <span class="block text-[11px] font-bold text-indigo-700">ใบเสร็จประกันชีวิต</span>
+                <span class="block text-[11px] text-slate-500">฿25,000 ลดหย่อน</span>
+              </button>
+              <button type="button" data-demo-slip="expense" class="demo-slip-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 transition">
+                <span class="block text-[11px] font-bold text-rose-700">ใบเสร็จค่าอุปกรณ์</span>
+                <span class="block text-[11px] text-slate-500">฿3,490 ค่าใช้จ่ายงาน</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Transaction Entry Form -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="form-heading" class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-600"></i>
+              บันทึกรายรับ / รายจ่าย
+            </h2>
+            <button id="btn-reset-form" type="button" class="text-xs text-slate-500 hover:text-slate-800 underline">ล้างฟอร์ม</button>
+          </div>
+
+          <form id="tx-form" class="space-y-4">
+            <input type="hidden" id="tx-id" value="" />
+
+            <!-- Type Toggle -->
+            <div class="grid grid-cols-2 gap-3">
+              <label class="cursor-pointer">
+                <input type="radio" name="tx-type" value="income" class="peer hidden" checked />
+                <div class="py-2.5 px-4 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-800 text-center text-sm font-semibold text-slate-600 transition flex items-center justify-center gap-2">
+                  <i data-lucide="arrow-down-left" class="w-4 h-4"></i> รายรับ
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="tx-type" value="expense" class="peer hidden" />
+                <div class="py-2.5 px-4 rounded-xl border-2 border-slate-200 peer-checked:border-rose-500 peer-checked:bg-rose-50 peer-checked:text-rose-800 text-center text-sm font-semibold text-slate-600 transition flex items-center justify-center gap-2">
+                  <i data-lucide="arrow-up-right" class="w-4 h-4"></i> รายจ่าย / ลดหย่อน
+                </div>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="tx-date" class="block text-xs font-semibold text-slate-700 mb-1">วันที่ทำรายการ</label>
+                <input id="tx-date" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label for="tx-amount" class="block text-xs font-semibold text-slate-700 mb-1">จำนวนเงิน (บาท)</label>
+                <input id="tx-amount" type="number" step="0.01" min="0" placeholder="0.00" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="tx-category" class="block text-xs font-semibold text-slate-700 mb-1">หมวดหมู่ (เชื่อมคำนวณภาษีอัตโนมัติ)</label>
+                <select id="tx-category" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+              </div>
+              <div id="wht-field-wrap">
+                <label for="tx-wht" class="block text-xs font-semibold text-slate-700 mb-1">ภาษีถูกหัก ณ ที่จ่าย (บาท — ถ้ามี)</label>
+                <input id="tx-wht" type="number" step="0.01" min="0" value="0" placeholder="0.00" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="tx-merchant" class="block text-xs font-semibold text-slate-700 mb-1">ชื่อผู้จ่าย / ร้านค้า / บริษัท</label>
+                <input id="tx-merchant" type="text" placeholder="เช่น บริษัท เอ บี ซี จำกัด หรือ กรุงเทพประกันชีวิต" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label for="tx-note" class="block text-xs font-semibold text-slate-700 mb-1">หมายเหตุ / เลขที่อ้างอิงสลิป</label>
+                <input id="tx-note" type="text" placeholder="เช่น ค่าจ้างออกแบบ, เลขที่ใบเสร็จ..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+              <button id="btn-cancel-edit" type="button" class="hidden px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                ยกเลิกการแก้ไข
+              </button>
+              <button id="btn-submit-tx" type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition inline-flex items-center justify-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span id="btn-submit-text">บันทึกรายการลงเครื่อง</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800">สรุปรายรับ-รายจ่ายรายเดือน</h3>
+            <span class="text-xs text-slate-400">อัปเดตอัตโนมัติ</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart-monthly"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800">สัดส่วนรายจ่าย &amp; ค่าลดหย่อน</h3>
+            <span class="text-xs text-slate-400">แยกตามหมวดหมู่</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart-category"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LEDGER TABLE -->
+    <section id="tab-ledger" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">รายการรายรับ-รายจ่ายทั้งหมด</h2>
+            <p class="text-xs text-slate-500">จัดเก็บอยู่ในเบราว์เซอร์เครื่องนี้เท่านั้น กดแก้ไข ลบ หรือส่งออกเป็นไฟล์ Excel ได้ตลอดเวลา</p>
+          </div>
+          <button id="btn-confirm-clear-all" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition inline-flex items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> ล้างข้อมูลทั้งหมด
+          </button>
+        </div>
+
+        <!-- Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div class="sm:col-span-2 relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="filter-search" type="text" placeholder="ค้นหาชื่อร้าน, หมวดหมู่, หมายเหตุ..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <select id="filter-type" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="all">ทุกประเภท</option>
+            <option value="income">เฉพาะรายรับ</option>
+            <option value="expense">เฉพาะรายจ่าย / ลดหย่อน</option>
+          </select>
+          <select id="filter-month" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="all">ทุกเดือน</option>
+          </select>
+        </div>
+
+        <!-- Table -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">วันที่</th>
+                <th class="py-3 px-4 font-semibold">ประเภท / หมวดหมู่</th>
+                <th class="py-3 px-4 font-semibold">รายการ / ร้านค้า</th>
+                <th class="py-3 px-4 font-semibold text-right">จำนวนเงิน</th>
+                <th class="py-3 px-4 font-semibold text-right">หัก ณ ที่จ่าย</th>
+                <th class="py-3 px-4 font-semibold text-center">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div id="ledger-summary-bar" class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm bg-slate-50 rounded-xl px-4 py-3 border border-slate-200">
+          <span id="ledger-filtered-count" class="text-slate-600 font-medium">แสดง 0 รายการ</span>
+          <div class="flex items-center gap-4 font-semibold">
+            <span class="text-emerald-700">รับ: <span id="ledger-filtered-in">฿0</span></span>
+            <span class="text-rose-600">จ่าย: <span id="ledger-filtered-out">฿0</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TAX CALCULATOR 2569 -->
+    <section id="tab-tax" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Tax Deduction Controls -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- Income & Expense Method Card -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="banknote" class="w-5 h-5 text-emerald-600"></i>
+                1. รายได้พึงประเมิน &amp; การหักค่าใช้จ่าย (ดึงจากบัญชีอัตโนมัติ)
+              </h2>
+              <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">อ้างอิงเกณฑ์ปีภาษี 2569</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <p class="text-xs text-slate-500">เงินได้ 40(1)–40(2) เงินเดือน/ค่าจ้าง</p>
+                <p id="tax-inc-4012" class="text-lg font-bold text-slate-900 mt-0.5">฿0</p>
+                <p id="tax-exp-4012" class="text-xs text-emerald-700 mt-1">หักค่าใช้จ่ายเหมา 50% (สูงสุด 100,000): -฿0</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <p class="text-xs text-slate-500">เงินได้ 40(3)–40(8) ค้าขาย/ฟรีแลนซ์/อื่นๆ</p>
+                <p id="tax-inc-4038" class="text-lg font-bold text-slate-900 mt-0.5">฿0</p>
+                <div class="mt-1.5 flex items-center gap-2">
+                  <select id="tax-4038-mode" class="text-xs px-2 py-1 rounded-lg border border-slate-300 bg-white">
+                    <option value="lump60">หักเหมา 60%</option>
+                    <option value="actual">หักตามค่าใช้จ่ายธุรกิจที่บันทึกจริง</option>
+                  </select>
+                </div>
+                <p id="tax-exp-4038" class="text-xs text-emerald-700 mt-1">หักค่าใช้จ่าย: -฿0</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Deductions Form Card -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-5">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="w-5 h-5 text-emerald-600"></i>
+              2. รายการค่าลดหย่อนภาษีปี 2569
+            </h2>
+
+            <!-- Family -->
+            <div class="space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">ส่วนตัวและครอบครัว</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 flex items-center justify-between">
+                  <span class="text-xs font-semibold text-emerald-900">ค่าลดหย่อนส่วนตัว (อัตโนมัติ)</span>
+                  <span class="text-sm font-bold text-emerald-700">฿60,000</span>
+                </div>
+                <label class="p-3 rounded-xl border border-slate-200 flex items-center justify-between cursor-pointer hover:bg-slate-50">
+                  <span class="text-xs font-medium text-slate-700">คู่สมรส (ไม่มีเงินได้) +60,000</span>
+                  <input id="ded-spouse" type="checkbox" class="w-4 h-4 accent-emerald-600" />
+                </label>
+                <div>
+                  <label for="ded-children" class="block text-xs font-medium text-slate-700 mb-1">จำนวนบุตร (30,000 บาท/คน)</label>
+                  <input id="ded-children" type="number" min="0" max="10" value="0" class="tax-input w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label for="ded-parents" class="block text-xs font-medium text-slate-700 mb-1">เลี้ยงดูบิดามารดา (30,000/คน สูงสุด 4)</label>
+                  <input id="ded-parents" type="number" min="0" max="4" value="0" class="tax-input w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Insurance & Social Security -->
+            <div class="space-y-3 pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">ประกันและการออม (รวมยอดจากสลิปที่บันทึกให้อัตโนมัติ)</h3>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="ded-sso" class="block text-xs font-medium text-slate-700 mb-1">ประกันสังคมปี 2569 (สูงสุด 10,500)</label>
+                  <input id="ded-sso" type="number" min="0" max="10500" value="0" class="tax-input w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label for="ded-life" class="block text-xs font-medium text-slate-700 mb-1">เบี้ยประกันชีวิตเพิ่มเติม (รวมสุขภาพไม่เกิน 100,000)</label>
+                  <input id="ded-life" type="number" min="0" value="0" class="tax-input w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                  <p id="auto-life-note" class="text-[11px] text-emerald-600 mt-0.5"></p>
+                </div>
+                <div>
+                  <label for="ded-health" class="block text-xs font-medium text-slate-700 mb-1">ประกันสุขภาพตนเองเพิ่มเติม (สูงสุด 25,000)</label>
+                  <input id="ded-health" type="number" min="0" max="25000" value="0" class="tax-input w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                  <p id="auto-health-note" class="text-[11px] text-emerald-600 mt-0.5"></p>
+                </div>
+                <div>
+                  <label for="ded-parent-health" class="block text-xs font-medium text-slate-700 mb-1">ประกันสุขภาพบิดามารดา (สูงสุด 15,000)</label>
+                  <input id="ded-parent-health" type="number" min="0" max="15000" value="0" class="tax-input w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Investments & Housing & Donations -->
+            <div class="space-y-3 pt-2 border-t border-slate-100">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">กองทุน ที่อยู่อาศัย และเงินบริจาค</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="ded-retirement" class="block text-xs font-medium text-slate-700 mb-1">RMF / PVD / ประกันบำนาญ (รวมสูงสุด 500,000)</label>
+                  <input id="ded-retirement" type="number" min="0" value="0" class="tax-input w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                  <p id="auto-retire-note" class="text-[11px] text-emerald-600 mt-0.5"></p>
+                </div>
+                <div>
+                  <label for="ded-thaiesg" class="block text-xs font-medium text-slate-700 mb-1">กองทุน Thai ESG (สูงสุด 30% ไม่เกิน 300,000)</label>
+                  <input id="ded-thaiesg" type="number" min="0" value="0" class="tax-input w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                  <p id="auto-esg-note" class="text-[11px] text-emerald-600 mt-0.5"></p>
+                </div>
+                <div>
+                  <label for="ded-home" class="block text-xs font-medium text-slate-700 mb-1">ดอกเบี้ยกู้ซื้อที่อยู่อาศัย (สูงสุด 100,000)</label>
+                  <input id="ded-home" type="number" min="0" max="100000" value="0" class="tax-input w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                  <p id="auto-home-note" class="text-[11px] text-emerald-600 mt-0.5"></p>
+                </div>
+                <div>
+                  <label for="ded-donate2x" class="block text-xs font-medium text-slate-700 mb-1">บริจาคการศึกษา/รพ.รัฐ (ลดหย่อน 2 เท่า)</label>
+                  <input id="ded-donate2x" type="number" min="0" value="0" class="tax-input w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="ded-donate1x" class="block text-xs font-medium text-slate-700 mb-1">บริจาคทั่วไป (ลดหย่อน 1 เท่า — รวมบริจาคทั้งหมดไม่เกิน 10% เงินได้สุทธิ)</label>
+                  <input id="ded-donate1x" type="number" min="0" value="0" class="tax-input w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                  <p id="auto-donate-note" class="text-[11px] text-emerald-600 mt-0.5"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Live Tax Breakdown Result -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-md space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-300">สรุปภาษีเงินได้บุคคลธรรมดา ปี 2569</span>
+              <span id="tax-marginal-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ฐานภาษี 0%</span>
+            </div>
+
+            <div class="space-y-2 text-sm border-y border-slate-700/80 py-3">
+              <div class="flex justify-between">
+                <span class="text-slate-400">รายได้พึงประเมินรวม</span>
+                <span id="sum-gross" class="font-semibold">฿0</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">หัก ค่าใช้จ่ายตามกฎหมาย</span>
+                <span id="sum-expenses" class="text-emerald-400">-฿0</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">หัก ค่าลดหย่อนรวม</span>
+                <span id="sum-deductions" class="text-emerald-400">-฿0</span>
+              </div>
+              <div class="flex justify-between pt-2 border-t border-slate-800 font-bold text-base">
+                <span>เงินได้สุทธิ (Taxable Income)</span>
+                <span id="sum-net-taxable" class="text-amber-300">฿0</span>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex justify-between text-sm">
+                <span class="text-slate-300">ภาษีที่คำนวณได้ (ขั้นบันได)</span>
+                <span id="sum-tax-gross" class="font-bold">฿0</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-slate-300">หัก ภาษีที่ถูกหัก ณ ที่จ่ายไว้แล้ว</span>
+                <span id="sum-tax-wht" class="text-sky-300">-฿0</span>
+              </div>
+              <div class="mt-3 p-3.5 rounded-xl bg-white/10 flex items-center justify-between">
+                <span id="sum-final-label" class="text-sm font-semibold">ยอดภาษีที่ต้องจ่ายเพิ่ม</span>
+                <span id="sum-final-amount" class="text-2xl font-extrabold text-emerald-400">฿0</span>
+              </div>
+            </div>
+
+            <p id="tax-tip-box" class="text-xs text-slate-300 bg-slate-800/80 rounded-xl p-3 leading-relaxed"></p>
+          </div>
+
+          <!-- Bracket Table -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">ตารางคำนวณภาษีขั้นบันได 2569</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="text-slate-500 border-b border-slate-200">
+                    <th class="py-2 pr-2 font-semibold">ช่วงเงินได้สุทธิ (บาท)</th>
+                    <th class="py-2 px-2 font-semibold text-center">อัตรา</th>
+                    <th class="py-2 pl-2 font-semibold text-right">ภาษีในขั้นนี้</th>
+                  </tr>
+                </thead>
+                <tbody id="bracket-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GUIDE & DATA DELETION TIPS -->
+    <section id="tab-guide" class="hidden">
+      <div class="max-w-5xl mx-auto space-y-6">
+        <!-- Intro Card -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="space-y-1">
+              <h2 class="text-lg font-bold text-slate-900">คู่มือการใช้งาน TaxSnap 2569 &amp; วิธีจัดการข้อมูลในเครื่อง</h2>
+              <p class="text-sm text-slate-600">เว็บแอปนี้ทำงานบนเบราว์เซอร์ของคุณโดยตรง 100% ไม่มีการส่งสลิปหรือข้อมูลการเงินไปเก็บไว้บนเซิร์ฟเวอร์กลาง</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <i data-lucide="lock" class="w-3.5 h-3.5"></i> Zero-Server Privacy
+            </span>
+          </div>
+
+          <!-- 4 Steps Usage -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm">1</div>
+              <h3 class="font-bold text-sm text-slate-900">สแกนสลิป / กรอกรายการ</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">ลากรูปสลิปหรือใบเสร็จวางในแท็บแรก ระบบจะดึงวันที่ ยอดเงิน และหมวดหมู่ลงฟอร์มให้อัตโนมัติ (ใช้ได้ทั้งโหมด Offline ฟรี หรือใส่ Gemini API Key ส่วนตัว)</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-sm">2</div>
+              <h3 class="font-bold text-sm text-slate-900">ตรวจเช็ก &amp; บันทึกลงเครื่อง</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">ตรวจความถูกต้องของตัวเลขและภาษีหัก ณ ที่จ่าย แล้วกด <strong>บันทึกรายการลงเครื่อง</strong> กราฟและตัวเลขภาษีจะอัปเดตทันที</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">3</div>
+              <h3 class="font-bold text-sm text-slate-900">เช็กภาษีปี 2569</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">เปิดแท็บ <strong>คำนวณภาษี 2569</strong> เพิ่มสิทธิ์ลดหย่อนครอบครัว/กองทุน ระบบจะรวมยอดจากสลิปประกันและคำนวณภาษีขั้นบันได 0%–35% ให้ทันที</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-sm">4</div>
+              <h3 class="font-bold text-sm text-slate-900">ส่งออก Excel &amp; สำรองไฟล์</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">กดปุ่ม <strong>ส่งออก Excel</strong> ด้านบนขวา จะได้ไฟล์ <code>.xlsx</code> 3 ชีตครบชุด หรือกด <strong>สำรอง/นำเข้า</strong> เพื่อเซฟไฟล์ <code>.json</code> ย้ายเครื่องได้</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Data & Deletion Tips -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center gap-2">
+            <i data-lucide="trash-2" class="w-5 h-5 text-rose-600"></i>
+            <h2 class="text-base font-bold text-slate-900">ทิปส์การลบข้อมูล &amp; ความสบายใจเรื่องหน่วยความจำเครื่อง</h2>
+          </div>
+
+          <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs sm:text-sm text-emerald-950 leading-relaxed">
+            <strong>ไม่กินพื้นที่เครื่องและไม่ทิ้งไฟล์ขยะ:</strong> รูปสลิปที่อัปโหลดจะอยู่ใน RAM ชั่วคราวตอนสแกนเท่านั้น พอปิดหน้าเว็บหรือเปลี่ยนรูปจะหายทันที ส่วนรายการบัญชีที่บันทึกเป็นเพียงข้อความขนาดเล็กใน <code>localStorage</code> (1,000 รายการใช้พื้นที่ไม่ถึง 0.2 MB)
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl border border-slate-200 space-y-1.5">
+              <h3 class="text-sm font-bold text-slate-900">1. แก้ไขหรือลบทีละรายการ (กรณีกรอกผิด/ของเก่า)</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">ไปที่แท็บ <strong>รายการทั้งหมด</strong> แล้วกดไอคอน <strong>ดินสอ</strong> เพื่อแก้ไข หรือกดไอคอน <strong>ถังขยะ</strong> ท้ายบรรทัดเพื่อลบทิ้งได้ทันที</p>
+            </div>
+            <div class="p-4 rounded-xl border border-slate-200 space-y-1.5">
+              <h3 class="text-sm font-bold text-slate-900">2. ล้างบัญชีทั้งหมด (เช่น ขึ้นปีภาษีใหม่)</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">กดปุ่ม <strong>ส่งออก Excel</strong> เก็บไว้ก่อน แล้วกดปุ่มล้างข้อมูลทั้งหมดด้านล่าง (หรือในแท็บรายการทั้งหมด) เพื่อเริ่มบันทึกปีใหม่แบบสะอาดๆ</p>
+              <button id="btn-guide-clear-all" type="button" class="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> ล้างรายการบัญชีทั้งหมด
+              </button>
+            </div>
+            <div class="p-4 rounded-xl border border-slate-200 space-y-1.5">
+              <h3 class="text-sm font-bold text-slate-900">3. ลบ Gemini API Key ออกจากเครื่อง</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">หากเคยใส่ API Key ไว้แล้วอยากถอดออก กดปุ่ม <strong>ตั้งค่า AI</strong> ด้านบนขวาแล้วเลือก <strong>ลบคีย์ออก</strong> ได้ตลอดเวลา</p>
+              <button id="btn-guide-open-settings" type="button" class="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i> เปิดหน้าตั้งค่า AI
+              </button>
+            </div>
+            <div class="p-4 rounded-xl border border-slate-200 space-y-1.5">
+              <h3 class="text-sm font-bold text-slate-900">4. ล้างเกลี้ยงระดับเบราว์เซอร์ (กรณีเลิกใช้งานถาวร)</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">ใน Chrome หรือ Microsoft Edge กดไอคอนตั้งค่าหน้าช่องลิงก์เว็บ &gt; <strong>Site settings</strong> &gt; <strong>Delete data</strong> (หรือล้าง Cached images and files) ข้อมูลและแคชภาษาไทย OCR ทั้งหมดจะหายไป 100%</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Share & Custom App Icon Tips -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center gap-2">
+            <i data-lucide="share-2" class="w-5 h-5 text-emerald-600"></i>
+            <h2 class="text-base font-bold text-slate-900">วิธีแชร์ให้เพื่อน &amp; ตั้งไอคอน TaxSnap สวยๆ บนหน้าจอ</h2>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-600 leading-relaxed">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <h3 class="text-sm font-bold text-slate-900">ส่งต่อให้เพื่อนใช้งาน</h3>
+              <p>ส่งไฟล์ <code>thai_tax_ledger.html</code> ไฟล์เดียวผ่าน LINE/อีเมล หรือเปลี่ยนชื่อเป็น <code>index.html</code> แล้วอัปขึ้น <strong>GitHub Pages</strong> เพื่อทำเป็นลิงก์เว็บฟรีตลอดชีพ ทุกคนที่เปิดจะมีฐานข้อมูลส่วนตัวแยกกันในเครื่องตัวเอง</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <h3 class="text-sm font-bold text-slate-900">เปลี่ยนไอคอนบนหน้าจอคอมจากโลโก้ Edge/Chrome เป็นโลโก้ TaxSnap</h3>
+              <p>บน Windows ไฟล์ <code>.html</code> จะแสดงไอคอนของเบราว์เซอร์ตามค่าเริ่มต้น แต่หากเปิดผ่านลิงก์เว็บ (เช่น GitHub Pages) ใน Edge/Chrome แล้วกดเมนู <strong>⋯ &gt; Apps &gt; Install this site as an app</strong> (หรือ Add to Home Screen บนมือถือ) ระบบจะดึงโลโก้สีเขียวของ TaxSnap ไปสร้างไอคอนแอปสวยๆ บนหน้าจอให้ทันทีค่ะ</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: AI Settings (BYOK Gemini API Key) -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-5 h-5 text-amber-500"></i>
+          ตั้งค่า AI อ่านสลิป (BYOK)
+        </h3>
+        <button type="button" data-close-modal="modal-settings" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        ใส่ <strong>Gemini API Key ส่วนตัว</strong> (ขอฟรีได้ที่ Google AI Studio) เพื่อให้เว็บส่งรูปสลิปตรงจากเบราว์เซอร์ของคุณไปอ่านข้อมูลภาษาไทยอย่างแม่นยำ คีย์นี้จะถูกเก็บไว้เฉพาะในเบราว์เซอร์เครื่องคุณเท่านั้น
+      </p>
+      <div>
+        <label for="input-gemini-key" class="block text-xs font-semibold text-slate-700 mb-1">Gemini API Key</label>
+        <input id="input-gemini-key" type="password" placeholder="AIzaSy..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <button id="btn-remove-key" type="button" class="text-xs text-rose-600 hover:underline">ลบคีย์ออก</button>
+        <div class="flex gap-2">
+          <button type="button" data-close-modal="modal-settings" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700">ปิด</button>
+          <button id="btn-save-key" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">บันทึกคีย์</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Backup / Restore JSON -->
+  <div id="modal-backup" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="hard-drive-download" class="w-5 h-5 text-emerald-600"></i>
+          สำรอง &amp; นำเข้าข้อมูลในเครื่อง
+        </h3>
+        <button type="button" data-close-modal="modal-backup" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        เนื่องจากข้อมูลทั้งหมดเก็บอยู่ในเบราว์เซอร์เครื่องนี้ แนะนำให้กดสำรองเป็นไฟล์ <code>.json</code> เก็บไว้ หรือใช้นำเข้าเมื่อต้องการย้ายไปเปิดบนเครื่องอื่นค่ะ
+      </p>
+      <div class="grid grid-cols-1 gap-3">
+        <button id="btn-export-json" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+          <i data-lucide="download" class="w-4 h-4"></i> ดาวน์โหลดไฟล์สำรอง (.json)
+        </button>
+        <label class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i> นำเข้าไฟล์สำรอง (.json)
+          <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirm Clear All -->
+  <div id="modal-confirm-clear" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <h3 class="text-base font-bold text-slate-900">ยืนยันการล้างข้อมูลทั้งหมด?</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">รายการรายรับ-รายจ่ายทั้งหมดในเครื่องจะถูกลบออก แนะนำให้กดส่งออก Excel หรือไฟล์สำรองก่อนนะคะ</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-close-modal="modal-confirm-clear" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700">ยกเลิก</button>
+        <button id="btn-do-clear-all" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">ยืนยันลบทั้งหมด</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. CONSTANTS & TAX RULES (THAI REVENUE DEPT 2569 / 2026)
+    // =========================================================
+    const STORAGE_KEYS = {
+      TXS: 'taxsnap2569_txs_v1',
+      TAX: 'taxsnap2569_tax_v1',
+      KEY: 'taxsnap2569_gemini_key_v1',
+      SAMPLE_FLAG: 'taxsnap2569_is_sample_v1'
+    };
+
+    const CATEGORIES = {
+      income: [
+        { id: 'inc_401', label: 'เงินเดือน / โบนัส — 40(1)', taxGroup: '4012' },
+        { id: 'inc_402', label: 'ค่าจ้าง / คอมมิชชั่น / นายหน้า — 40(2)', taxGroup: '4012' },
+        { id: 'inc_406', label: 'วิชาชีพอิสระ / ฟรีแลนซ์ — 40(6)', taxGroup: '4038' },
+        { id: 'inc_408', label: 'ค้าขาย / ออนไลน์ / ธุรกิจ — 40(8)', taxGroup: '4038' },
+        { id: 'inc_other', label: 'รายได้อื่นๆ (ค่าเช่า/ปันผล) — 40(4)-(5)', taxGroup: '4038' }
+      ],
+      expense: [
+        { id: 'exp_general', label: 'ค่าใช้จ่ายส่วนตัวทั่วไป', deductGroup: 'none' },
+        { id: 'exp_business', label: 'ต้นทุน / ค่าใช้จ่ายในการทำงาน (หักตามจริง 40(3)-(8))', deductGroup: 'business' },
+        { id: 'exp_life_ins', label: 'เบี้ยประกันชีวิต (ลดหย่อนภาษี)', deductGroup: 'life' },
+        { id: 'exp_health_ins', label: 'เบี้ยประกันสุขภาพตนเอง (ลดหย่อนภาษี)', deductGroup: 'health' },
+        { id: 'exp_retire', label: 'กองทุน RMF / ประกันบำนาญ (ลดหย่อนภาษี)', deductGroup: 'retirement' },
+        { id: 'exp_thaiesg', label: 'กองทุน Thai ESG (ลดหย่อนภาษี)', deductGroup: 'thaiesg' },
+        { id: 'exp_home', label: 'ดอกเบี้ยกู้ซื้อบ้าน (ลดหย่อนภาษี)', deductGroup: 'home' },
+        { id: 'exp_donate', label: 'เงินบริจาค (ลดหย่อนภาษี)', deductGroup: 'donate' }
+      ]
+    };
+
+    const TAX_BRACKETS_2569 = [
+      { min: 0, max: 150000, rate: 0, label: '0 – 150,000' },
+      { min: 150000, max: 300000, rate: 0.05, label: '150,001 – 300,000' },
+      { min: 300000, max: 500000, rate: 0.10, label: '300,001 – 500,000' },
+      { min: 500000, max: 750000, rate: 0.15, label: '500,001 – 750,000' },
+      { min: 750000, max: 1000000, rate: 0.20, label: '750,001 – 1,000,000' },
+      { min: 1000000, max: 2000000, rate: 0.25, label: '1,000,001 – 2,000,000' },
+      { min: 2000000, max: 5000000, rate: 0.30, label: '2,000,001 – 5,000,000' },
+      { min: 5000000, max: Infinity, rate: 0.35, label: '5,000,001 ขึ้นไป' }
+    ];
+
+    const SAMPLE_TXS = [
+      { id: 'smp-1', date: '2026-10-25', type: 'income', category: 'inc_401', merchant: 'บริษัท ไทยเทค โซลูชัน จำกัด', amount: 45000, wht: 1200, note: 'เงินเดือน ต.ค. (ตัวอย่าง)' },
+      { id: 'smp-2', date: '2026-11-10', type: 'income', category: 'inc_402', merchant: 'ค่าคอมมิชชั่น / งานที่ปรึกษา', amount: 18500, wht: 555, note: 'โอนผ่าน K+ หัก ณ ที่จ่าย 3% (ตัวอย่าง)' },
+      { id: 'smp-3', date: '2026-11-18', type: 'expense', category: 'exp_life_ins', merchant: 'กรุงเทพประกันชีวิต (BLA)', amount: 25000, wht: 0, note: 'ชำระเบี้ยประกันชีวิตสะสมทรัพย์ (ตัวอย่าง)' },
+      { id: 'smp-4', date: '2026-12-01', type: 'expense', category: 'exp_general', merchant: 'ค่าอาหาร & เดินทาง', amount: 4200, wht: 0, note: 'สรุปสลิปประจำสัปดาห์ (ตัวอย่าง)' }
+    ];
+
+    const DEFAULT_TAX_SETTINGS = {
+      mode4038: 'lump60',
+      spouse: false,
+      children: 0,
+      parents: 0,
+      sso: 10500,
+      lifeExtra: 0,
+      healthExtra: 0,
+      parentHealth: 0,
+      retirementExtra: 0,
+      thaiesgExtra: 0,
+      homeExtra: 0,
+      donate2x: 0,
+      donate1xExtra: 0
+    };
+
+    // =========================================================
+    // 2. SAFE STORAGE & STATE
+    // =========================================================
+    function safeGet(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+    function safeSet(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {
+        // Ignore storage quota / sandbox restrictions gracefully
+      }
+    }
+
+    let transactions = safeGet(STORAGE_KEYS.TXS, null);
+    let isSampleData = safeGet(STORAGE_KEYS.SAMPLE_FLAG, false);
+    if (!Array.isArray(transactions)) {
+      transactions = SAMPLE_TXS.slice();
+      isSampleData = true;
+      safeSet(STORAGE_KEYS.TXS, transactions);
+      safeSet(STORAGE_KEYS.SAMPLE_FLAG, true);
+    }
+
+    let taxSettings = Object.assign({}, DEFAULT_TAX_SETTINGS, safeGet(STORAGE_KEYS.TAX, {}));
+    let geminiApiKey = safeGet(STORAGE_KEYS.KEY, '');
+    let ocrMode = geminiApiKey ? 'gemini' : 'offline';
+    let currentSlipDataUrl = null;
+    let monthlyChart = null;
+    let categoryChart = null;
+
+    // =========================================================
+    // 3. HELPERS & UI FEEDBACK
+    // =========================================================
+    function fmtMoney(n) {
+      const val = Number(n) || 0;
+      return '฿' + val.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, function(m) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+      });
+    }
+
+    function getCategoryMeta(type, catId) {
+      const list = CATEGORIES[type] || [];
+      return list.find(c => c.id === catId) || { id: catId, label: catId };
+    }
+
+    function showToast(msg, variant = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 ${colors[variant] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function pulseField(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('highlight-autofill');
+      void el.offsetWidth;
+      el.classList.add('highlight-autofill');
+    }
+
+    function todayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    // =========================================================
+    // 4. TAX ENGINE (2569 / 2026)
+    // =========================================================
+    function computeTaxSummary() {
+      let inc4012 = 0;
+      let inc4038 = 0;
+      let totalExpense = 0;
+      let totalWht = 0;
+      let autoBusinessExp = 0;
+      let autoLife = 0;
+      let autoHealth = 0;
+      let autoRetire = 0;
+      let autoEsg = 0;
+      let autoHome = 0;
+      let autoDonate = 0;
+
+      transactions.forEach(tx => {
+        const amt = Number(tx.amount) || 0;
+        const wht = Number(tx.wht) || 0;
+        if (tx.type === 'income') {
+          const meta = getCategoryMeta('income', tx.category);
+          if (meta.taxGroup === '4012') inc4012 += amt;
+          else inc4038 += amt;
+          totalWht += wht;
+        } else {
+          totalExpense += amt;
+          const meta = getCategoryMeta('expense', tx.category);
+          if (meta.deductGroup === 'business') autoBusinessExp += amt;
+          else if (meta.deductGroup === 'life') autoLife += amt;
+          else if (meta.deductGroup === 'health') autoHealth += amt;
+          else if (meta.deductGroup === 'retirement') autoRetire += amt;
+          else if (meta.deductGroup === 'thaiesg') autoEsg += amt;
+          else if (meta.deductGroup === 'home') autoHome += amt;
+          else if (meta.deductGroup === 'donate') autoDonate += amt;
+        }
+      });
+
+      const grossIncome = inc4012 + inc4038;
+
+      // Expense Deductions
+      const exp4012 = Math.min(inc4012 * 0.5, 100000);
+      const exp4038 = taxSettings.mode4038 === 'actual' ? autoBusinessExp : (inc4038 * 0.6);
+      const totalExpDeduct = exp4012 + exp4038;
+
+      // Deductions (2569 caps)
+      const dedPersonal = 60000;
+      const dedSpouse = taxSettings.spouse ? 60000 : 0;
+      const dedChildren = Math.max(0, Number(taxSettings.children) || 0) * 30000;
+      const dedParents = Math.min(4, Math.max(0, Number(taxSettings.parents) || 0)) * 30000;
+      const dedSso = Math.min(10500, Math.max(0, Number(taxSettings.sso) || 0));
+
+      const rawHealth = autoHealth + Math.max(0, Number(taxSettings.healthExtra) || 0);
+      const cappedHealth = Math.min(25000, rawHealth);
+      const rawLife = autoLife + Math.max(0, Number(taxSettings.lifeExtra) || 0);
+      const cappedLifeAndHealth = Math.min(100000, rawLife + cappedHealth);
+
+      const dedParentHealth = Math.min(15000, Math.max(0, Number(taxSettings.parentHealth) || 0));
+
+      const rawRetire = autoRetire + Math.max(0, Number(taxSettings.retirementExtra) || 0);
+      const cappedRetire = Math.min(500000, Math.min(grossIncome * 0.3, rawRetire));
+
+      const rawEsg = autoEsg + Math.max(0, Number(taxSettings.thaiesgExtra) || 0);
+      const cappedEsg = Math.min(300000, Math.min(grossIncome * 0.3, rawEsg));
+
+      const dedHome = Math.min(100000, autoHome + Math.max(0, Number(taxSettings.homeExtra) || 0));
+
+      const dedBeforeDonate = dedPersonal + dedSpouse + dedChildren + dedParents + dedSso + cappedLifeAndHealth + dedParentHealth + cappedRetire + cappedEsg + dedHome;
+      const netBeforeDonate = Math.max(0, grossIncome - totalExpDeduct - dedBeforeDonate);
+
+      const rawDonate2x = Math.max(0, Number(taxSettings.donate2x) || 0) * 2;
+      const rawDonate1x = autoDonate + Math.max(0, Number(taxSettings.donate1xExtra) || 0);
+      const cappedDonate = Math.min(netBeforeDonate * 0.1, rawDonate2x + rawDonate1x);
+
+      const totalDeductions = dedBeforeDonate + cappedDonate;
+      const netTaxable = Math.max(0, grossIncome - totalExpDeduct - totalDeductions);
+
+      // Progressive Tax Brackets
+      let taxGross = 0;
+      let marginalRate = 0;
+      const brackets = TAX_BRACKETS_2569.map(b => {
+        let taxableInBracket = 0;
+        if (netTaxable > b.min) {
+          taxableInBracket = Math.min(netTaxable, b.max) - b.min;
+          if (taxableInBracket > 0) marginalRate = b.rate;
+        }
+        const taxInBracket = taxableInBracket * b.rate;
+        taxGross += taxInBracket;
+        return {
+          label: b.label,
+          ratePct: Math.round(b.rate * 100),
+          taxableInBracket,
+          taxInBracket,
+          active: taxableInBracket > 0
+        };
+      });
+
+      const finalBalance = taxGross - totalWht; // > 0 pay more, < 0 refund
+
+      return {
+        inc4012, inc4038, grossIncome, totalExpense, totalWht,
+        exp4012, exp4038, totalExpDeduct,
+        autoLife, autoHealth, autoRetire, autoEsg, autoHome, autoDonate, autoBusinessExp,
+        dedPersonal, dedSpouse, dedChildren, dedParents, dedSso,
+        cappedLifeAndHealth, dedParentHealth, cappedRetire, cappedEsg, dedHome, cappedDonate,
+        totalDeductions, netTaxable, taxGross, marginalRate, brackets, finalBalance
+      };
+    }
+
+    // =========================================================
+    // 5. RENDERING
+    // =========================================================
+    function populateCategoryOptions(type, selectedId) {
+      const select = document.getElementById('tx-category');
+      const list = CATEGORIES[type] || [];
+      select.innerHTML = list.map(c => `<option value="${c.id}">${escapeHtml(c.label)}</option>`).join('');
+      if (selectedId && list.some(c => c.id === selectedId)) {
+        select.value = selectedId;
+      }
+      document.getElementById('wht-field-wrap').style.display = type === 'income' ? 'block' : 'none';
+    }
+
+    function renderAll() {
+      const summary = computeTaxSummary();
+
+      // Sample banner
+      const banner = document.getElementById('sample-banner');
+      if (isSampleData && transactions.length > 0) banner.classList.remove('hidden');
+      else banner.classList.add('hidden');
+
+      // Badge count
+      document.getElementById('badge-tx-count').textContent = transactions.length;
+
+      // KPIs
+      const incomeCount = transactions.filter(t => t.type === 'income').length;
+      const autoDedSum = summary.autoLife + summary.autoHealth + summary.autoRetire + summary.autoEsg + summary.autoHome + summary.autoDonate;
+      document.getElementById('kpi-income').textContent = fmtMoney(summary.grossIncome);
+      document.getElementById('kpi-income-sub').textContent = `${incomeCount} รายการรับ`;
+      document.getElementById('kpi-expense').textContent = fmtMoney(summary.totalExpense);
+      document.getElementById('kpi-expense-sub').textContent = `เข้าเกณฑ์ลดหย่อน ${fmtMoney(autoDedSum)}`;
+      document.getElementById('kpi-net').textContent = fmtMoney(summary.grossIncome - summary.totalExpense);
+      document.getElementById('kpi-wht-sub').textContent = `ภาษีถูกหัก ณ ที่จ่าย ${fmtMoney(summary.totalWht)}`;
+      document.getElementById('kpi-tax').textContent = fmtMoney(summary.taxGross);
+      document.getElementById('kpi-tax-sub').textContent = `ฐานภาษีสูงสุด ${Math.round(summary.marginalRate * 100)}%`;
+
+      renderLedger();
+      renderTaxView(summary);
+      renderCharts();
+    }
+
+    function renderLedger() {
+      const search = (document.getElementById('filter-search').value || '').toLowerCase().trim();
+      const fType = document.getElementById('filter-type').value;
+      const fMonth = document.getElementById('filter-month').value;
+
+      // Populate month dropdown dynamically while preserving selection
+      const monthSet = Array.from(new Set(transactions.map(t => (t.date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+      const monthSel = document.getElementById('filter-month');
+      const prevMonth = monthSel.value;
+      monthSel.innerHTML = '<option value="all">ทุกเดือน</option>' + monthSet.map(m => `<option value="${m}">${m}</option>`).join('');
+      if (monthSet.includes(prevMonth)) monthSel.value = prevMonth;
+
+      const filtered = transactions
+        .filter(t => {
+          if (fType !== 'all' && t.type !== fType) return false;
+          if (fMonth !== 'all' && !(t.date || '').startsWith(fMonth)) return false;
+          if (search) {
+            const catLabel = getCategoryMeta(t.type, t.category).label.toLowerCase();
+            const hay = `${t.merchant} ${t.note} ${catLabel} ${t.date}`.toLowerCase();
+            if (!hay.includes(search)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      const tbody = document.getElementById('ledger-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400 text-sm">ไม่พบรายการที่ตรงกับเงื่อนไข — ลองอัปโหลดสลิปหรือเพิ่มรายการใหม่ได้เลยค่ะ</td></tr>`;
+      } else {
+        tbody.innerHTML = filtered.map(t => {
+          const cat = getCategoryMeta(t.type, t.category);
+          const isInc = t.type === 'income';
+          const badge = isInc
+            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">รายรับ</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">รายจ่าย</span>';
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-4 whitespace-nowrap text-xs text-slate-600 font-medium">${escapeHtml(t.date)}</td>
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-1.5 flex-wrap">${badge}<span class="text-xs text-slate-700">${escapeHtml(cat.label)}</span></div>
+              </td>
+              <td class="py-3 px-4">
+                <p class="font-semibold text-slate-900 text-xs sm:text-sm">${escapeHtml(t.merchant)}</p>
+                ${t.note ? `<p class="text-[11px] text-slate-500">${escapeHtml(t.note)}</p>` : ''}
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap font-bold ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
+                ${isInc ? '+' : '-'}${fmtMoney(t.amount)}
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap text-xs text-slate-500">
+                ${Number(t.wht) > 0 ? fmtMoney(t.wht) : '—'}
+              </td>
+              <td class="py-3 px-4 text-center whitespace-nowrap">
+                <button type="button" data-edit-id="${escapeHtml(t.id)}" class="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition" title="แก้ไข">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button type="button" data-del-id="${escapeHtml(t.id)}" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition" title="ลบ">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const sumIn = filtered.filter(t => t.type === 'income').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+      const sumOut = filtered.filter(t => t.type === 'expense').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+      document.getElementById('ledger-filtered-count').textContent = `แสดง ${filtered.length} รายการ`;
+      document.getElementById('ledger-filtered-in').textContent = fmtMoney(sumIn);
+      document.getElementById('ledger-filtered-out').textContent = fmtMoney(sumOut);
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderTaxView(s) {
+      document.getElementById('tax-inc-4012').textContent = fmtMoney(s.inc4012);
+      document.getElementById('tax-exp-4012').textContent = `หักค่าใช้จ่ายเหมา 50% (สูงสุด 100,000): -${fmtMoney(s.exp4012)}`;
+      document.getElementById('tax-inc-4038').textContent = fmtMoney(s.inc4038);
+      document.getElementById('tax-exp-4038').textContent = taxSettings.mode4038 === 'actual'
+        ? `หักตามค่าใช้จ่ายธุรกิจจริง: -${fmtMoney(s.exp4038)}`
+        : `หักเหมา 60%: -${fmtMoney(s.exp4038)}`;
+
+      // Sync auto-detected notes
+      document.getElementById('auto-life-note').textContent = s.autoLife > 0 ? `+ ดึงจากสลิปที่บันทึกแล้ว ${fmtMoney(s.autoLife)}` : '';
+      document.getElementById('auto-health-note').textContent = s.autoHealth > 0 ? `+ ดึงจากสลิปที่บันทึกแล้ว ${fmtMoney(s.autoHealth)}` : '';
+      document.getElementById('auto-retire-note').textContent = s.autoRetire > 0 ? `+ ดึงจากสลิปที่บันทึกแล้ว ${fmtMoney(s.autoRetire)}` : '';
+      document.getElementById('auto-esg-note').textContent = s.autoEsg > 0 ? `+ ดึงจากสลิปที่บันทึกแล้ว ${fmtMoney(s.autoEsg)}` : '';
+      document.getElementById('auto-home-note').textContent = s.autoHome > 0 ? `+ ดึงจากสลิปที่บันทึกแล้ว ${fmtMoney(s.autoHome)}` : '';
+      document.getElementById('auto-donate-note').textContent = s.autoDonate > 0 ? `+ ดึงจากสลิปที่บันทึกแล้ว ${fmtMoney(s.autoDonate)}` : '';
+
+      // Summary dark card
+      const mPct = Math.round(s.marginalRate * 100);
+      document.getElementById('tax-marginal-badge').textContent = `ฐานภาษี ${mPct}%`;
+      document.getElementById('sum-gross').textContent = fmtMoney(s.grossIncome);
+      document.getElementById('sum-expenses').textContent = '-' + fmtMoney(s.totalExpDeduct);
+      document.getElementById('sum-deductions').textContent = '-' + fmtMoney(s.totalDeductions);
+      document.getElementById('sum-net-taxable').textContent = fmtMoney(s.netTaxable);
+      document.getElementById('sum-tax-gross').textContent = fmtMoney(s.taxGross);
+      document.getElementById('sum-tax-wht').textContent = '-' + fmtMoney(s.totalWht);
+
+      const finalLabel = document.getElementById('sum-final-label');
+      const finalAmt = document.getElementById('sum-final-amount');
+      if (s.finalBalance > 0) {
+        finalLabel.textContent = 'ยอดภาษีที่ต้องจ่ายเพิ่ม';
+        finalAmt.textContent = fmtMoney(s.finalBalance);
+        finalAmt.className = 'text-2xl font-extrabold text-amber-400';
+      } else if (s.finalBalance < 0) {
+        finalLabel.textContent = 'ยอดภาษีที่ขอคืนได้';
+        finalAmt.textContent = fmtMoney(Math.abs(s.finalBalance));
+        finalAmt.className = 'text-2xl font-extrabold text-emerald-400';
+      } else {
+        finalLabel.textContent = 'ไม่ต้องชำระภาษีเพิ่ม';
+        finalAmt.textContent = '฿0';
+        finalAmt.className = 'text-2xl font-extrabold text-emerald-400';
+      }
+
+      // Tip box
+      const tipBox = document.getElementById('tax-tip-box');
+      if (s.netTaxable <= 150000) {
+        tipBox.innerHTML = `<strong>สถานะดีมาก!</strong> เงินได้สุทธิของคุณอยู่ในเกณฑ์ยกเว้นภาษี (ไม่เกิน 150,000 บาท) ${s.totalWht > 0 ? 'สามารถยื่นแบบ ภ.ง.ด.90/91 เพื่อขอคืนภาษีที่ถูกหัก ณ ที่จ่ายไว้ ' + fmtMoney(s.totalWht) + ' ได้ค่ะ' : ''}`;
+      } else {
+        const savePer10k = Math.round(10000 * s.marginalRate);
+        tipBox.innerHTML = `<strong>เคล็ดลับประหยัดภาษี:</strong> ตอนนี้คุณอยู่ฐานภาษี <strong>${mPct}%</strong> หากเพิ่มค่าลดหย่อน (เช่น ประกันชีวิต หรือ Thai ESG) ทุกๆ 10,000 บาท จะช่วยประหยัดภาษีได้ <strong>${fmtMoney(savePer10k)}</strong> ค่ะ`;
+      }
+
+      // Bracket Table
+      const bt = document.getElementById('bracket-tbody');
+      bt.innerHTML = s.brackets.map(b => `
+        <tr class="${b.active ? 'bg-emerald-50/70 font-semibold text-slate-900' : 'text-slate-400'}">
+          <td class="py-2 pr-2">${b.label}</td>
+          <td class="py-2 px-2 text-center">${b.ratePct === 0 ? 'ยกเว้น' : b.ratePct + '%'}</td>
+          <td class="py-2 pl-2 text-right">${fmtMoney(b.taxInBracket)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderCharts() {
+      if (typeof Chart === 'undefined') return;
+
+      // Monthly grouped bar
+      const byMonth = {};
+      transactions.forEach(t => {
+        const m = (t.date || 'ไม่ระบุ').slice(0, 7);
+        if (!byMonth[m]) byMonth[m] = { income: 0, expense: 0 };
+        if (t.type === 'income') byMonth[m].income += Number(t.amount) || 0;
+        else byMonth[m].expense += Number(t.amount) || 0;
+      });
+      const months = Object.keys(byMonth).sort();
+      const incData = months.map(m => byMonth[m].income);
+      const expData = months.map(m => byMonth[m].expense);
+
+      const ctxM = document.getElementById('chart-monthly').getContext('2d');
+      if (monthlyChart) monthlyChart.destroy();
+      monthlyChart = new Chart(ctxM, {
+        type: 'bar',
+        data: {
+          labels: months.length ? months : ['ยังไม่มีข้อมูล'],
+          datasets: [
+            { label: 'รายรับ', data: months.length ? incData : [0], backgroundColor: '#10b981', borderRadius: 6 },
+            { label: 'รายจ่าย', data: months.length ? expData : [0], backgroundColor: '#f43f5e', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+
+      // Category Doughnut (Expenses)
+      const byCat = {};
+      transactions.filter(t => t.type === 'expense').forEach(t => {
+        const label = getCategoryMeta('expense', t.category).label.split(' (')[0];
+        byCat[label] = (byCat[label] || 0) + (Number(t.amount) || 0);
+      });
+      const catLabels = Object.keys(byCat);
+      const catValues = catLabels.map(k => byCat[k]);
+
+      const ctxC = document.getElementById('chart-category').getContext('2d');
+      if (categoryChart) categoryChart.destroy();
+      categoryChart = new Chart(ctxC, {
+        type: 'doughnut',
+        data: {
+          labels: catLabels.length ? catLabels : ['ยังไม่มีรายจ่าย'],
+          datasets: [{
+            data: catLabels.length ? catValues : [1],
+            backgroundColor: catLabels.length
+              ? ['#10b981', '#6366f1', '#f59e0b', '#f43f5e', '#0ea5e9', '#8b5cf6', '#ec4899', '#64748b']
+              : ['#e2e8f0'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+          cutout: '62%'
+        }
+      });
+    }
+
+    // =========================================================
+    // 6. SLIP OCR ENGINE (OFFLINE TESSERACT.JS + GEMINI BYOK)
+    // =========================================================
+    function setOcrMode(mode) {
+      if (mode === 'gemini' && !geminiApiKey) {
+        openModal('modal-settings');
+        showToast('กรุณาใส่ Gemini API Key ส่วนตัวก่อนใช้โหมด AI ค่ะ', 'info');
+        return;
+      }
+      ocrMode = mode;
+      const offBtn = document.getElementById('mode-offline-btn');
+      const gemBtn = document.getElementById('mode-gemini-btn');
+      const pill = document.getElementById('ocr-mode-pill');
+      if (mode === 'offline') {
+        offBtn.className = 'py-2 px-2.5 rounded-lg bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1.5';
+        gemBtn.className = 'py-2 px-2.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+        pill.textContent = 'Offline OCR';
+        pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 shrink-0';
+      } else {
+        gemBtn.className = 'py-2 px-2.5 rounded-lg bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1.5';
+        offBtn.className = 'py-2 px-2.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+        pill.textContent = 'Gemini AI';
+        pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 shrink-0';
+      }
+    }
+
+    function parseThaiSlipText(rawText) {
+      const text = rawText || '';
+      const lower = text.toLowerCase();
+
+      // 1. Amount heuristic (look for numbers with decimals or near บาท/THB/จำนวนเงิน)
+      let amount = '';
+      const amtRegexes = [
+        /(?:จำนวนเงิน|ยอดเงิน|ยอดรวม|รวมทั้งสิ้น|amount|total)[^\d]{0,18}([\d,]+\.\d{2})/i,
+        /([\d,]+\.\d{2})\s*(?:บาท|thb|baht)/i,
+        /([\d,]+\.\d{2})/g
+      ];
+      for (let i = 0; i < amtRegexes.length; i++) {
+        const m = text.match(amtRegexes[i]);
+        if (m) {
+          if (i === 2) {
+            const nums = m.map(s => parseFloat(s.replace(/,/g, ''))).filter(n => !isNaN(n) && n > 0 && n < 100000000);
+            if (nums.length) amount = Math.max(...nums);
+          } else {
+            amount = parseFloat(m[1].replace(/,/g, ''));
+          }
+          if (amount) break;
+        }
+      }
+
+      // 2. Date heuristic
+      let dateStr = todayISO();
+      const thaiMonths = {
+        'ม.ค.': '01', 'ก.พ.': '02', 'มี.ค.': '03', 'เม.ย.': '04', 'พ.ค.': '05', 'มิ.ย.': '06',
+        'ก.ค.': '07', 'ส.ค.': '08', 'ก.ย.': '09', 'ต.ค.': '10', 'พ.ย.': '11', 'ธ.ค.': '12'
+      };
+      const dmThai = text.match(/(\d{1,2})\s*(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)\s*(\d{2,4})/);
+      if (dmThai) {
+        let yr = parseInt(dmThai[3], 10);
+        if (yr < 100) yr += 2500;
+        if (yr > 2400) yr -= 543;
+        dateStr = `${yr}-${thaiMonths[dmThai[2]]}-${String(dmThai[1]).padStart(2, '0')}`;
+      } else {
+        const dmNum = text.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+        if (dmNum) {
+          let yr = parseInt(dmNum[3], 10);
+          if (yr < 100) yr += 2000;
+          if (yr > 2400) yr -= 543;
+          dateStr = `${yr}-${String(dmNum[2]).padStart(2, '0')}-${String(dmNum[1]).padStart(2, '0')}`;
+        }
+      }
+
+      // 3. Type & Category heuristic
+      let type = 'expense';
+      let category = 'exp_general';
+      let merchant = 'รายการจากสลิป (ตรวจแก้ได้)';
+
+      if (/ประกันชีวิต|bla|กรุงเทพประกัน|เอไอเอ|aia|เมืองไทยประกัน|ไทยประกัน/.test(lower)) {
+        type = 'expense'; category = 'exp_life_ins'; merchant = 'ชำระเบี้ยประกันชีวิต';
+      } else if (/ประกันสุขภาพ|health/.test(lower)) {
+        type = 'expense'; category = 'exp_health_ins'; merchant = 'ชำระเบี้ยประกันสุขภาพ';
+      } else if (/rmf|บำนาญ/.test(lower)) {
+        type = 'expense'; category = 'exp_retire'; merchant = 'ซื้อกองทุน RMF / เกษียณ';
+      } else if (/thai\s*esg|tesg/.test(lower)) {
+        type = 'expense'; category = 'exp_thaiesg'; merchant = 'ซื้อกองทุน Thai ESG';
+      } else if (/บริจาค|มูลนิธิ|โรงพยาบาล|วัด/.test(lower)) {
+        type = 'expense'; category = 'exp_donate'; merchant = 'เงินบริจาค';
+      } else if (/เงินเดือน|salary|รับโอน|ค่าจ้าง|คอมมิชชั่น/.test(lower)) {
+        type = 'income'; category = 'inc_402'; merchant = 'รับโอนรายได้';
+      }
+
+      const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 3);
+      if (merchant === 'รายการจากสลิป (ตรวจแก้ได้)' && lines.length > 0) {
+        merchant = lines[0].slice(0, 40);
+      }
+
+      return { date: dateStr, type, category, amount: amount || '', wht: 0, merchant, note: 'สแกนจากสลิป (Offline OCR)' };
+    }
+
+    function applyExtractedToForm(data) {
+      const radio = document.querySelector(`input[name="tx-type"][value="${data.type === 'income' ? 'income' : 'expense'}"]`);
+      if (radio) radio.checked = true;
+      populateCategoryOptions(data.type === 'income' ? 'income' : 'expense', data.category);
+
+      if (data.date) { document.getElementById('tx-date').value = data.date; pulseField('tx-date'); }
+      if (data.amount !== '' && data.amount !== undefined) { document.getElementById('tx-amount').value = data.amount; pulseField('tx-amount'); }
+      if (data.wht !== undefined) { document.getElementById('tx-wht').value = data.wht; }
+      if (data.merchant) { document.getElementById('tx-merchant').value = data.merchant; pulseField('tx-merchant'); }
+      if (data.note) { document.getElementById('tx-note').value = data.note; pulseField('tx-note'); }
+      pulseField('tx-category');
+    }
+
+    async function processSlipImage(dataUrl) {
+      const progWrap = document.getElementById('ocr-progress-wrap');
+      const progBar = document.getElementById('ocr-progress-bar');
+      const statusText = document.getElementById('ocr-status-text');
+      const pctText = document.getElementById('ocr-percent-text');
+      const rawWrap = document.getElementById('ocr-raw-wrap');
+      const rawPre = document.getElementById('ocr-raw-text');
+
+      progWrap.classList.remove('hidden');
+      rawWrap.classList.add('hidden');
+      progBar.style.width = '15%';
+      pctText.textContent = '15%';
+
+      if (ocrMode === 'gemini' && geminiApiKey) {
+        statusText.textContent = 'กำลังส่งรูปไปอ่านด้วย Gemini AI (ไม่เก็บไฟล์)...';
+        try {
+          const base64 = dataUrl.split(',')[1];
+          const mime = (dataUrl.match(/^data:(.*?);/) || [null, 'image/jpeg'])[1];
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+          const prompt = `อ่านสลิปโอนเงินหรือใบเสร็จนี้แล้วตอบกลับเป็น JSON เท่านั้น ห้ามมีข้อความอื่น รูปแบบ:
+{"date":"YYYY-MM-DD (ค.ศ.)","type":"income หรือ expense","category":"เลือกจาก inc_401, inc_402, inc_406, inc_408, inc_other, exp_general, exp_business, exp_life_ins, exp_health_ins, exp_retire, exp_thaiesg, exp_home, exp_donate","merchant":"ชื่อร้านหรือผู้โอน","amount":ตัวเลขจำนวนเงิน,"wht":ตัวเลขภาษีหักณที่จ่ายถ้ามีไม่งั้น0,"note":"รายละเอียดสั้นๆ"}`;
+
+          progBar.style.width = '55%'; pctText.textContent = '55%';
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: base64 } }] }]
+            })
+          });
+          if (!resp.ok) throw new Error('API Error ' + resp.status);
+          const json = await resp.json();
+          const outText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleanJson = outText.replace(/```json|```/g, '').trim();
+          const parsed = JSON.parse(cleanJson);
+          progBar.style.width = '100%'; pctText.textContent = '100%';
+          rawPre.textContent = cleanJson;
+          rawWrap.classList.remove('hidden');
+          applyExtractedToForm(parsed);
+          showToast('Gemini AI อ่านสลิปและกรอกลงฟอร์มเรียบร้อยแล้วค่ะ ตรวจทานก่อนกดบันทึกนะคะ');
+        } catch (err) {
+          showToast('เชื่อมต่อ Gemini AI ไม่สำเร็จ (ตรวจเช็ก API Key) — สลับมาอ่านแบบ Offline ให้นะคะ', 'error');
+          await runTesseractOcr(dataUrl, progBar, statusText, pctText, rawWrap, rawPre);
+        } finally {
+          setTimeout(() => progWrap.classList.add('hidden'), 1200);
+        }
+      } else {
+        await runTesseractOcr(dataUrl, progBar, statusText, pctText, rawWrap, rawPre);
+        setTimeout(() => progWrap.classList.add('hidden'), 1200);
+      }
+    }
+
+    async function runTesseractOcr(dataUrl, progBar, statusText, pctText, rawWrap, rawPre) {
+      if (typeof Tesseract === 'undefined') {
+        showToast('ไม่พบไลบรารี Offline OCR กรุณากรอกข้อมูลในฟอร์มด้วยตนเองค่ะ', 'error');
+        return;
+      }
+      statusText.textContent = 'กำลังอ่านข้อความในเครื่อง (Offline OCR)...';
+      try {
+        const result = await Tesseract.recognize(dataUrl, 'tha+eng', {
+          logger: m => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              const p = Math.round(m.progress * 100);
+              progBar.style.width = p + '%';
+              pctText.textContent = p + '%';
+            }
+          }
+        });
+        const text = result?.data?.text || '';
+        rawPre.textContent = text || '(ไม่พบข้อความที่ชัดเจน)';
+        rawWrap.classList.remove('hidden');
+        const parsed = parseThaiSlipText(text);
+        applyExtractedToForm(parsed);
+        showToast('อ่านสลิปในเครื่องเสร็จแล้วค่ะ กรุณาตรวจเช็กตัวเลขก่อนกดบันทึกนะคะ');
+      } catch (e) {
+        showToast('อ่านข้อความจากรูปไม่สำเร็จ ลองเปลี่ยนรูปให้ชัดขึ้นหรือกรอกเองได้เลยค่ะ', 'error');
+      }
+    }
+
+    function generateDemoSlipCanvas(kind) {
+      const c = document.createElement('canvas');
+      c.width = 460; c.height = 280;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 460, 280);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(10, 10, 440, 260);
+
+      const configs = {
+        freelance: {
+          headerColor: '#059669', title: 'สลิปโอนเงินสำเร็จ (ตัวอย่าง)', sub: 'รับค่าจ้างงานออกแบบ / ฟรีแลนซ์',
+          amount: '15,000.00 บาท', date: '02 ธ.ค. 2569', ref: 'REF: KPLUS-20261202-8841',
+          data: { date: todayISO(), type: 'income', category: 'inc_406', merchant: 'บริษัท ครีเอทีฟ สตูดิโอ จำกัด', amount: 15000, wht: 450, note: 'สลิปตัวอย่าง — ค่าจ้างออกแบบ (หัก ณ ที่จ่าย 3%)' }
+        },
+        insurance: {
+          headerColor: '#4f46e5', title: 'ใบเสร็จรับเงินชำระเบี้ยประกันชีวิต (ตัวอย่าง)', sub: 'ใช้สิทธิลดหย่อนภาษีเงินได้บุคคลธรรมดา 2569',
+          amount: '25,000.00 บาท', date: '02 ธ.ค. 2569', ref: 'กรมธรรม์เลขที่: BLA-990281',
+          data: { date: todayISO(), type: 'expense', category: 'exp_life_ins', merchant: 'กรุงเทพประกันชีวิต จำกัด (มหาชน)', amount: 25000, wht: 0, note: 'ใบเสร็จตัวอย่าง — ชำระเบี้ยประกันชีวิต' }
+        },
+        expense: {
+          headerColor: '#e11d48', title: 'ใบกำกับภาษีอย่างย่อ / ใบเสร็จรับเงิน (ตัวอย่าง)', sub: 'ค่าอุปกรณ์ทำงานและซอฟต์แวร์',
+          amount: '3,490.00 บาท', date: '02 ธ.ค. 2569', ref: 'INV-2026-0492',
+          data: { date: todayISO(), type: 'expense', category: 'exp_business', merchant: 'ร้านไอที ซัพพลาย เซ็นเตอร์', amount: 3490, wht: 0, note: 'ใบเสร็จตัวอย่าง — ค่าอุปกรณ์ทำงาน' }
+        }
+      };
+      const cfg = configs[kind];
+      ctx.fillStyle = cfg.headerColor;
+      ctx.fillRect(10, 10, 440, 56);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText(cfg.title, 26, 44);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '15px sans-serif';
+      ctx.fillText(cfg.sub, 26, 102);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText(cfg.amount, 26, 156);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '14px sans-serif';
+      ctx.fillText('วันที่: ' + cfg.date, 26, 200);
+      ctx.fillText(cfg.ref, 26, 226);
+
+      return { dataUrl: c.toDataURL('image/png'), parsed: cfg.data };
+    }
+
+    // =========================================================
+    // 7. EXCEL (.XLSX) & JSON EXPORT
+    // =========================================================
+    function exportToExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('ไม่พบไลบรารีสร้างไฟล์ Excel กรุณารีเฟรชหน้าเว็บค่ะ', 'error');
+        return;
+      }
+      const s = computeTaxSummary();
+
+      // Sheet 1: Ledger
+      const ledgerRows = transactions.map((t, idx) => ({
+        'ลำดับ': idx + 1,
+        'วันที่': t.date,
+        'ประเภท': t.type === 'income' ? 'รายรับ' : 'รายจ่าย',
+        'หมวดหมู่': getCategoryMeta(t.type, t.category).label,
+        'ผู้จ่าย/ร้านค้า': t.merchant,
+        'จำนวนเงิน (บาท)': Number(t.amount) || 0,
+        'ภาษีหัก ณ ที่จ่าย (บาท)': Number(t.wht) || 0,
+        'หมายเหตุ': t.note || ''
+      }));
+
+      // Sheet 2: Tax Summary 2569
+      const taxRows = [
+        { 'หัวข้อสรุปภาษีปี 2569': 'รายได้พึงประเมิน 40(1)–40(2)', 'จำนวนเงิน (บาท)': s.inc4012 },
+        { 'หัวข้อสรุปภาษีปี 2569': 'รายได้พึงประเมิน 40(3)–40(8)', 'จำนวนเงิน (บาท)': s.inc4038 },
+        { 'หัวข้อสรุปภาษีปี 2569': 'รายได้รวมทั้งปี', 'จำนวนเงิน (บาท)': s.grossIncome },
+        { 'หัวข้อสรุปภาษีปี 2569': 'หัก ค่าใช้จ่ายตามกฎหมาย', 'จำนวนเงิน (บาท)': -s.totalExpDeduct },
+        { 'หัวข้อสรุปภาษีปี 2569': 'หัก ค่าลดหย่อนส่วนตัว', 'จำนวนเงิน (บาท)': -s.dedPersonal },
+        { 'หัวข้อสรุปภาษีปี 2569': 'หัก คู่สมรส/บุตร/บิดามารดา', 'จำนวนเงิน (บาท)': -(s.dedSpouse + s.dedChildren + s.dedParents) },
+        { 'หัวข้อสรุปภาษีปี 2569': 'หัก ประกันสังคม (สูงสุด 10,500)', 'จำนวนเงิน (บาท)': -s.dedSso },
+        { 'หัวข้อสรุปภาษีปี 2569': 'หัก ประกันชีวิตและสุขภาพตนเอง', 'จำนวนเงิน (บาท)': -s.cappedLifeAndHealth },
+        { 'หัวข้อสรุปภาษีปี 2569': 'หัก ประกันสุขภาพบิดามารดา', 'จำนวนเงิน (บาท)': -s.dedParentHealth },
+        { 'หัวข้อสรุปภาษีปี 2569': 'หัก กองทุนกลุ่มเกษียณ (RMF/PVD/บำนาญ)', 'จำนวนเงิน (บาท)': -s.cappedRetire },
+        { 'หัวข้อสรุปภาษีปี 2569': 'หัก กองทุน Thai ESG', 'จำนวนเงิน (บาท)': -s.cappedEsg },
+        { 'หัวข้อสรุปภาษีปี 2569': 'หัก ดอกเบี้ยบ้าน', 'จำนวนเงิน (บาท)': -s.dedHome },
+        { 'หัวข้อสรุปภาษีปี 2569': 'หัก เงินบริจาค', 'จำนวนเงิน (บาท)': -s.cappedDonate },
+        { 'หัวข้อสรุปภาษีปี 2569': 'เงินได้สุทธิ (Taxable Income)', 'จำนวนเงิน (บาท)': s.netTaxable },
+        { 'หัวข้อสรุปภาษีปี 2569': 'ภาษีที่คำนวณได้ (ขั้นบันได)', 'จำนวนเงิน (บาท)': s.taxGross },
+        { 'หัวข้อสรุปภาษีปี 2569': 'หัก ภาษีที่ถูกหัก ณ ที่จ่ายไว้แล้ว', 'จำนวนเงิน (บาท)': -s.totalWht },
+        { 'หัวข้อสรุปภาษีปี 2569': s.finalBalance >= 0 ? 'ยอดภาษีที่ต้องจ่ายเพิ่ม' : 'ยอดภาษีที่ขอคืนได้', 'จำนวนเงิน (บาท)': Math.abs(s.finalBalance) }
+      ];
+
+      // Sheet 3: Brackets
+      const bracketRows = s.brackets.map(b => ({
+        'ช่วงเงินได้สุทธิ (บาท)': b.label,
+        'อัตราภาษี (%)': b.ratePct,
+        'เงินได้ในขั้นนี้ (บาท)': b.taxableInBracket,
+        'ภาษีในขั้นนี้ (บาท)': b.taxInBracket
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const ws1 = XLSX.utils.json_to_sheet(ledgerRows.length ? ledgerRows : [{ 'แจ้งเตือน': 'ยังไม่มีรายการ' }]);
+      const ws2 = XLSX.utils.json_to_sheet(taxRows);
+      const ws3 = XLSX.utils.json_to_sheet(bracketRows);
+
+      ws1['!cols'] = [{ wch: 8 }, { wch: 13 }, { wch: 10 }, { wch: 30 }, { wch: 28 }, { wch: 16 }, { wch: 18 }, { wch: 28 }];
+      ws2['!cols'] = [{ wch: 42 }, { wch: 20 }];
+      ws3['!cols'] = [{ wch: 24 }, { wch: 14 }, { wch: 20 }, { wch: 18 }];
+
+      XLSX.utils.book_append_sheet(wb, ws1, 'รายรับ-รายจ่าย');
+      XLSX.utils.book_append_sheet(wb, ws2, 'สรุปภาษี_2569');
+      XLSX.utils.book_append_sheet(wb, ws3, 'ขั้นบันไดภาษี');
+
+      const filename = `TaxSnap_2569_${todayISO()}.xlsx`;
+      XLSX.writeFile(wb, filename);
+      showToast(`ส่งออกไฟล์ ${filename} ลงเครื่องเรียบร้อยแล้วค่ะ`);
+    }
+
+    // =========================================================
+    // 8. MODALS & EVENT WIRING
+    // =========================================================
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      ['dashboard', 'ledger', 'tax', 'guide'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+      });
+      if (tabName === 'dashboard') renderCharts();
+    }
+
+    function resetTxForm() {
+      document.getElementById('tx-id').value = '';
+      document.getElementById('tx-date').value = todayISO();
+      document.getElementById('tx-amount').value = '';
+      document.getElementById('tx-wht').value = '0';
+      document.getElementById('tx-merchant').value = '';
+      document.getElementById('tx-note').value = '';
+      document.getElementById('form-heading').innerHTML = '<i data-lucide="plus-circle" class="w-5 h-5 text-emerald-600"></i> บันทึกรายรับ / รายจ่าย';
+      document.getElementById('btn-submit-text').textContent = 'บันทึกรายการลงเครื่อง';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function syncTaxInputsFromState() {
+      document.getElementById('tax-4038-mode').value = taxSettings.mode4038;
+      document.getElementById('ded-spouse').checked = !!taxSettings.spouse;
+      document.getElementById('ded-children').value = taxSettings.children;
+      document.getElementById('ded-parents').value = taxSettings.parents;
+      document.getElementById('ded-sso').value = taxSettings.sso;
+      document.getElementById('ded-life').value = taxSettings.lifeExtra;
+      document.getElementById('ded-health').value = taxSettings.healthExtra;
+      document.getElementById('ded-parent-health').value = taxSettings.parentHealth;
+      document.getElementById('ded-retirement').value = taxSettings.retirementExtra;
+      document.getElementById('ded-thaiesg').value = taxSettings.thaiesgExtra;
+      document.getElementById('ded-home').value = taxSettings.homeExtra;
+      document.getElementById('ded-donate2x').value = taxSettings.donate2x;
+      document.getElementById('ded-donate1x').value = taxSettings.donate1xExtra;
+    }
+
+    function readTaxInputsToState() {
+      taxSettings.mode4038 = document.getElementById('tax-4038-mode').value;
+      taxSettings.spouse = document.getElementById('ded-spouse').checked;
+      taxSettings.children = Number(document.getElementById('ded-children').value) || 0;
+      taxSettings.parents = Number(document.getElementById('ded-parents').value) || 0;
+      taxSettings.sso = Number(document.getElementById('ded-sso').value) || 0;
+      taxSettings.lifeExtra = Number(document.getElementById('ded-life').value) || 0;
+      taxSettings.healthExtra = Number(document.getElementById('ded-health').value) || 0;
+      taxSettings.parentHealth = Number(document.getElementById('ded-parent-health').value) || 0;
+      taxSettings.retirementExtra = Number(document.getElementById('ded-retirement').value) || 0;
+      taxSettings.thaiesgExtra = Number(document.getElementById('ded-thaiesg').value) || 0;
+      taxSettings.homeExtra = Number(document.getElementById('ded-home').value) || 0;
+      taxSettings.donate2x = Number(document.getElementById('ded-donate2x').value) || 0;
+      taxSettings.donate1xExtra = Number(document.getElementById('ded-donate1x').value) || 0;
+      safeSet(STORAGE_KEYS.TAX, taxSettings);
+      renderAll();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Init form & state
+      document.getElementById('tx-date').value = todayISO();
+      populateCategoryOptions('income');
+      syncTaxInputsFromState();
+      setOcrMode(ocrMode);
+      document.getElementById('input-gemini-key').value = geminiApiKey || '';
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Type radio change
+      document.querySelectorAll('input[name="tx-type"]').forEach(r => {
+        r.addEventListener('change', e => populateCategoryOptions(e.target.value));
+      });
+
+      // Transaction Form Submit
+      document.getElementById('tx-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('tx-id').value;
+        const type = document.querySelector('input[name="tx-type"]:checked').value;
+        const entry = {
+          id: id || ('tx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+          date: document.getElementById('tx-date').value || todayISO(),
+          type,
+          category: document.getElementById('tx-category').value,
+          amount: parseFloat(document.getElementById('tx-amount').value) || 0,
+          wht: type === 'income' ? (parseFloat(document.getElementById('tx-wht').value) || 0) : 0,
+          merchant: document.getElementById('tx-merchant').value.trim(),
+          note: document.getElementById('tx-note').value.trim()
+        };
+
+        if (id) {
+          const idx = transactions.findIndex(t => t.id === id);
+          if (idx !== -1) transactions[idx] = entry;
+          showToast('อัปเดตรายการเรียบร้อยแล้วค่ะ');
+        } else {
+          transactions.unshift(entry);
+          showToast('บันทึกรายการลงเครื่องเรียบร้อยแล้วค่ะ');
+        }
+        safeSet(STORAGE_KEYS.TXS, transactions);
+        resetTxForm();
+        renderAll();
+      });
+
+      document.getElementById('btn-reset-form').addEventListener('click', resetTxForm);
+      document.getElementById('btn-cancel-edit').addEventListener('click', resetTxForm);
+
+      // Ledger Edit / Delete delegation
+      document.getElementById('ledger-tbody').addEventListener('click', e => {
+        const delBtn = e.target.closest('[data-del-id]');
+        if (delBtn) {
+          const delId = delBtn.dataset.delId;
+          transactions = transactions.filter(t => t.id !== delId);
+          safeSet(STORAGE_KEYS.TXS, transactions);
+          renderAll();
+          showToast('ลบรายการเรียบร้อยแล้วค่ะ', 'info');
+          return;
+        }
+        const editBtn = e.target.closest('[data-edit-id]');
+        if (editBtn) {
+          const tx = transactions.find(t => t.id === editBtn.dataset.editId);
+          if (!tx) return;
+          document.getElementById('tx-id').value = tx.id;
+          const radio = document.querySelector(`input[name="tx-type"][value="${tx.type}"]`);
+          if (radio) radio.checked = true;
+          populateCategoryOptions(tx.type, tx.category);
+          document.getElementById('tx-date').value = tx.date;
+          document.getElementById('tx-amount').value = tx.amount;
+          document.getElementById('tx-wht').value = tx.wht || 0;
+          document.getElementById('tx-merchant').value = tx.merchant;
+          document.getElementById('tx-note').value = tx.note || '';
+          document.getElementById('form-heading').innerHTML = '<i data-lucide="pencil" class="w-5 h-5 text-amber-500"></i> แก้ไขรายการ';
+          document.getElementById('btn-submit-text').textContent = 'บันทึกการแก้ไข';
+          document.getElementById('btn-cancel-edit').classList.remove('hidden');
+          switchTab('dashboard');
+          if (window.lucide) lucide.createIcons();
+          showToast('โหลดข้อมูลเข้าฟอร์มเพื่อแก้ไขแล้วค่ะ', 'info');
+        }
+      });
+
+      // Filters
+      document.getElementById('filter-search').addEventListener('input', renderLedger);
+      document.getElementById('filter-type').addEventListener('change', renderLedger);
+      document.getElementById('filter-month').addEventListener('change', renderLedger);
+
+      // Tax inputs
+      document.querySelectorAll('.tax-input, #ded-spouse, #tax-4038-mode').forEach(el => {
+        el.addEventListener('input', readTaxInputsToState);
+        el.addEventListener('change', readTaxInputsToState);
+      });
+
+      // OCR Mode buttons
+      document.getElementById('mode-offline-btn').addEventListener('click', () => setOcrMode('offline'));
+      document.getElementById('mode-gemini-btn').addEventListener('click', () => setOcrMode('gemini'));
+
+      // Slip Dropzone
+      const dropzone = document.getElementById('slip-dropzone');
+      const fileInput = document.getElementById('slip-file-input');
+
+      dropzone.addEventListener('click', e => {
+        if (e.target.closest('button')) return;
+        fileInput.click();
+      });
+      dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dropzone-active'); });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dropzone-active'));
+      dropzone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropzone.classList.remove('dropzone-active');
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handleSlipFile(file);
+      });
+      fileInput.addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (file) handleSlipFile(file);
+        fileInput.value = '';
+      });
+
+      function handleSlipFile(file) {
+        if (!file.type.startsWith('image/')) {
+          showToast('กรุณาเลือกไฟล์รูปภาพสลิป/ใบเสร็จ (JPG, PNG) ค่ะ', 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = ev => {
+          currentSlipDataUrl = ev.target.result;
+          document.getElementById('slip-preview-img').src = currentSlipDataUrl;
+          document.getElementById('dropzone-placeholder').classList.add('hidden');
+          document.getElementById('slip-preview-wrap').classList.remove('hidden');
+          processSlipImage(currentSlipDataUrl);
+        };
+        reader.readAsDataURL(file);
+      }
+
+      document.getElementById('btn-rescan-slip').addEventListener('click', () => {
+        if (currentSlipDataUrl) processSlipImage(currentSlipDataUrl);
+      });
+      document.getElementById('btn-clear-slip').addEventListener('click', () => {
+        currentSlipDataUrl = null;
+        document.getElementById('slip-preview-img').src = '';
+        document.getElementById('slip-preview-wrap').classList.add('hidden');
+        document.getElementById('dropzone-placeholder').classList.remove('hidden');
+        document.getElementById('ocr-raw-wrap').classList.add('hidden');
+      });
+
+      // Demo Slips
+      document.querySelectorAll('.demo-slip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const demo = generateDemoSlipCanvas(btn.dataset.demoSlip);
+          currentSlipDataUrl = demo.dataUrl;
+          document.getElementById('slip-preview-img').src = demo.dataUrl;
+          document.getElementById('dropzone-placeholder').classList.add('hidden');
+          document.getElementById('slip-preview-wrap').classList.remove('hidden');
+          applyExtractedToForm(demo.parsed);
+          showToast('ดึงข้อมูลจากสลิปตัวอย่างลงฟอร์มแล้วค่ะ กด "บันทึกรายการลงเครื่อง" ได้เลย');
+        });
+      });
+
+      // Header Actions & Modals
+      document.getElementById('btn-export-excel').addEventListener('click', exportToExcel);
+      document.getElementById('btn-open-settings').addEventListener('click', () => openModal('modal-settings'));
+      document.getElementById('btn-open-backup').addEventListener('click', () => openModal('modal-backup'));
+      document.getElementById('btn-confirm-clear-all').addEventListener('click', () => openModal('modal-confirm-clear'));
+      document.getElementById('btn-guide-clear-all').addEventListener('click', () => openModal('modal-confirm-clear'));
+      document.getElementById('btn-guide-open-settings').addEventListener('click', () => openModal('modal-settings'));
+
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+
+      document.getElementById('btn-save-key').addEventListener('click', () => {
+        const key = document.getElementById('input-gemini-key').value.trim();
+        geminiApiKey = key;
+        safeSet(STORAGE_KEYS.KEY, key);
+        if (key) setOcrMode('gemini');
+        else setOcrMode('offline');
+        closeModal('modal-settings');
+        showToast(key ? 'บันทึก Gemini API Key ในเครื่องเรียบร้อยแล้วค่ะ' : 'ล้าง API Key แล้ว (ใช้โหมด Offline)');
+      });
+
+      document.getElementById('btn-remove-key').addEventListener('click', () => {
+        geminiApiKey = '';
+        document.getElementById('input-gemini-key').value = '';
+        safeSet(STORAGE_KEYS.KEY, '');
+        setOcrMode('offline');
+        closeModal('modal-settings');
+        showToast('ลบคีย์ออกจากเครื่องแล้วค่ะ', 'info');
+      });
+
+      // Clear sample data
+      document.getElementById('btn-clear-sample').addEventListener('click', () => {
+        transactions = [];
+        isSampleData = false;
+        safeSet(STORAGE_KEYS.TXS, transactions);
+        safeSet(STORAGE_KEYS.SAMPLE_FLAG, false);
+        renderAll();
+        showToast('ล้างข้อมูลตัวอย่างเรียบร้อย เริ่มบันทึกบัญชีจริงได้เลยค่ะ');
+      });
+
+      // Confirm clear all
+      document.getElementById('btn-do-clear-all').addEventListener('click', () => {
+        transactions = [];
+        isSampleData = false;
+        safeSet(STORAGE_KEYS.TXS, transactions);
+        safeSet(STORAGE_KEYS.SAMPLE_FLAG, false);
+        closeModal('modal-confirm-clear');
+        renderAll();
+        showToast('ล้างรายการทั้งหมดเรียบร้อยแล้วค่ะ', 'info');
+      });
+
+      // JSON Export / Import
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const payload = { version: 1, exportedAt: new Date().toISOString(), transactions, taxSettings };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `TaxSnap_Backup_${todayISO()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        closeModal('modal-backup');
+        showToast('ดาวน์โหลดไฟล์สำรอง (.json) เรียบร้อยแล้วค่ะ');
+      });
+
+      document.getElementById('input-import-json').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed.transactions)) throw new Error('Invalid format');
+            transactions = parsed.transactions;
+            if (parsed.taxSettings) taxSettings = Object.assign({}, DEFAULT_TAX_SETTINGS, parsed.taxSettings);
+            isSampleData = false;
+            safeSet(STORAGE_KEYS.TXS, transactions);
+            safeSet(STORAGE_KEYS.TAX, taxSettings);
+            safeSet(STORAGE_KEYS.SAMPLE_FLAG, false);
+            syncTaxInputsFromState();
+            renderAll();
+            closeModal('modal-backup');
+            showToast(`นำเข้าข้อมูลสำเร็จ ${transactions.length} รายการค่ะ`);
+          } catch (err) {
+            showToast('ไฟล์สำรองไม่ถูกต้อง กรุณาเลือกไฟล์ .json ที่ส่งออกจาก TaxSnap ค่ะ', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      renderAll();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
